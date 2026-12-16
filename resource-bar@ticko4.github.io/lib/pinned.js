@@ -122,7 +122,10 @@ export class PinnedPanel {
             Main.layoutManager.disconnect(this._monitorsId);
             this._monitorsId = 0;
         }
+        this.popup.destroy();
+        this.popup = null;
         Main.layoutManager.removeChrome(this.actor);
         this.actor.destroy();
+        this.actor = null;
     }
 }

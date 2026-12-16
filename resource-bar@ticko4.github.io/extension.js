@@ -93,7 +93,7 @@ class ResourceBarIndicator extends PanelMenu.Button {
                 monitorIcon(monitor, ext.path));
         }
         this.menu.addAction(_('Settings'), () => ext.openPreferences(), 'preferences-system-symbolic');
-        this.menu.connect('open-state-changed', (_menu, open) => ext.onMenuOpenChanged(open));
+        this._menuOpenId = this.menu.connect('open-state-changed', (_menu, open) => ext.onMenuOpenChanged(open));
         // Hidden when a fullscreen window covers the primary monitor.
         this.connect('notify::mapped', () => ext.onVisibilityChanged());
 
@@ -165,6 +165,11 @@ class ResourceBarIndicator extends PanelMenu.Button {
     }
 
     _onDestroy() {
+        if (this._menuOpenId) {
+            this.menu.disconnect(this._menuOpenId);
+            this._menuOpenId = 0;
+        }
+        this.popup?.destroy();
         this.popup = null;
         super._onDestroy();
     }
@@ -193,10 +198,10 @@ export default class ResourceBarExtension extends Extension {
         }
         this._pinned?.destroy();
         this._pinned = null;
-        // Destroying the indicator unmaps it, which would count as hidden.
-        const indicator = this._indicator;
+        // Unmapping the indicator may pause sampling on the way; the timers
+        // are stopped again right after.
+        this._indicator?.destroy();
         this._indicator = null;
-        indicator?.destroy();
         this._stopTimers();
         this._paused = false;
         this._sampler?.destroy();
@@ -324,11 +329,13 @@ export default class ResourceBarExtension extends Extension {
     }
 
     _stopTimers() {
-        for (const id of ['_timerId', '_quickId']) {
-            if (this[id]) {
-                GLib.source_remove(this[id]);
-                this[id] = 0;
-            }
+        if (this._timerId) {
+            GLib.source_remove(this._timerId);
+            this._timerId = 0;
+        }
+        if (this._quickId) {
+            GLib.source_remove(this._quickId);
+            this._quickId = 0;
         }
     }
 

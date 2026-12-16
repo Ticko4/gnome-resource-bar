@@ -108,6 +108,19 @@ class Card {
             this.actor.set_style(`background-color: ${bg};`);
         }
     }
+
+    destroy() {
+        this.actor.destroy();
+        this.actor = null;
+        this.header = null;
+        this.icon = null;
+        this.title = null;
+        this.value = null;
+        this.lines = null;
+        this.graph = null;
+        this.list = null;
+        this.cores = null;
+    }
 }
 
 // Two-option pill switch ("Ocupação | Utilização").
@@ -137,6 +150,12 @@ class Segmented {
                 button.opacity = 170;
             }
         }
+    }
+
+    destroy() {
+        this.actor.destroy();
+        this.actor = null;
+        this._buttons = null;
     }
 }
 
@@ -208,6 +227,19 @@ class DiskRow {
         this.bar.setColor(color);
         this.bar.setProgress((pct ?? 0) / 100, animMs);
     }
+
+    destroy() {
+        this.actor.destroy();
+        this.actor = null;
+        this.name = null;
+        this.bar = null;
+        this.graph = null;
+        this.pct = null;
+        this.details = null;
+        this.usage = null;
+        this.read = null;
+        this.write = null;
+    }
 }
 
 // One line per process: icon and name of its app when it has a window
@@ -271,6 +303,15 @@ class ProcessRow {
 
     hide() {
         this.actor.hide();
+    }
+
+    destroy() {
+        this.actor.destroy();
+        this.actor = null;
+        this.icon = null;
+        this.name = null;
+        this.cpu = null;
+        this.mem = null;
     }
 }
 
@@ -465,7 +506,7 @@ export class ResourcePopup {
             const sig = list.map(d => d.path).join('\n');
             if (sig !== this._diskSig) {
                 this._diskSig = sig;
-                card.list.destroy_all_children();
+                this._diskRows.forEach(row => row.destroy());
                 this._diskRows = list.map(() => {
                     const row = new DiskRow();
                     card.list.add_child(row.actor);
@@ -573,8 +614,26 @@ export class ResourcePopup {
         });
     }
 
+    // Rows, switches and cards first (the GPU card is not in the grid on a
+    // machine without a GPU), then the root that holds the rest.
     destroy() {
+        for (const row of [...this._diskRows, ...this._procRows])
+            row.destroy();
+        this._diskRows = [];
+        this._procRows = [];
+        this._diskMode.destroy();
+        this._diskMode = null;
+        this._procMode.destroy();
+        this._procMode = null;
+        for (const card of Object.values(this._cards))
+            card.destroy();
+        this._cards = null;
         this.item.destroy();
+        this.item = null;
+        this._header = null;
+        this._pin = null;
+        this._grid = null;
+        this._gridLayout = null;
     }
 }
 
